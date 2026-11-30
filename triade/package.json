@@ -1,0 +1,19 @@
+{
+  "name": "triade",
+  "version": "0.1.0",
+  "description": "Agent de codage à trois cerveaux (Architecte, Codeur, Designer) — chaque cerveau peut être un modèle différent.",
+  "type": "module",
+  "bin": { "triade": "bin/triade.js" },
+  "main": "src/index.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node bin/triade.js",
+    "test": "node --test test/*.test.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "@google/genai": "^3.6.1",
+    "openai": "^7.65.0"
+  }
+}
