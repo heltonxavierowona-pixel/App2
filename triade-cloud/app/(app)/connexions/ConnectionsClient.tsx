@@ -67,10 +67,24 @@ function Card({ c, secret, githubLogin }: { c: { id: string; name: string; logo:
     router.refresh();
   }
   async function githubOAuth() {
-    await supabaseBrowser().auth.signInWithOAuth({
-      provider: 'github',
-      options: { redirectTo: `${location.origin}/auth/callback?next=/connexions`, scopes: 'repo read:user user:email' },
-    });
+    const sb = supabaseBrowser();
+    const options = { redirectTo: `${location.origin}/auth/callback?next=/connexions`, scopes: 'repo read:user user:email' };
+    // Compte déjà lié à GitHub : on se reconnecte pour obtenir un nouveau jeton.
+    if (githubLogin) {
+      const { error } = await sb.auth.signInWithOAuth({ provider: 'github', options });
+      if (error) toast(error.message, 'error');
+      return;
+    }
+    // Compte créé par e-mail : on relie GitHub au même compte (sans en créer un second).
+    const { error } = await sb.auth.linkIdentity({ provider: 'github', options });
+    if (error) {
+      toast(
+        /manual linking/i.test(error.message)
+          ? 'La liaison de compte GitHub n’est pas activée sur ce site. Collez plutôt un jeton GitHub ci-dessous.'
+          : error.message,
+        'error',
+      );
+    }
   }
 
   return (
