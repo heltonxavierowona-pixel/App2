@@ -25,7 +25,13 @@ export class MockProvider {
     const content = [];
     if (step.text) {
       content.push({ type: 'text', text: step.text });
-      req.onText?.(step.text);
+      if (this.cfg.delayMs) {
+        // Démo : simule l'écriture progressive du modèle.
+        for (const word of step.text.match(/\S+\s*/g) || []) {
+          req.onText?.(word);
+          await new Promise((r) => setTimeout(r, this.cfg.delayMs));
+        }
+      } else req.onText?.(step.text);
     }
     (step.calls || []).forEach((c, i) =>
       content.push({ type: 'tool_call', id: `mock_${this.calls.length}_${i}`, name: c.name, input: c.input || {} }),

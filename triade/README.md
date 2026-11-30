@@ -44,7 +44,26 @@ npm link            # rend la commande « triade » disponible partout
 
 Node.js 20 ou plus récent est requis.
 
-## Démarrage rapide
+## Démarrage rapide — interface web (Triade Studio)
+
+```bash
+cd mon-projet
+triade web --open
+```
+
+Le terminal affiche une adresse du type `http://127.0.0.1:4317/?token=…` ; elle s'ouvre dans votre navigateur. Ensuite, tout se fait à la souris :
+
+1. **Cerveaux** — choisissez le fournisseur et le modèle de l'Architecte, du Designer et du Codeur.
+2. **Connexions** — collez vos clés API et connectez GitHub, Vercel, Netlify, Supabase… ; ajoutez des serveurs MCP.
+3. **Projet** — ouvrez un dossier, ou choisissez un de vos dépôts GitHub : Triade le clone pour vous.
+4. **Studio** — décrivez ce que vous voulez construire et cliquez sur **Lancer**. Vous suivez en direct les trois cerveaux, les étapes (Plan → Design → Code → Tests → Revue → Livraison), le plan, la spécification de design et les modifications du code. Quand un cerveau veut écrire un fichier ou lancer une commande, une fenêtre vous demande **Autoriser / Toujours autoriser / Refuser**.
+5. **Historique** — revoyez le déroulé complet des tâches précédentes.
+
+Le Studio fonctionne aussi sur mobile, en thème clair ou sombre.
+
+**Sécurité du Studio** : il écoute uniquement sur votre machine (127.0.0.1) et exige le jeton secret de l'adresse affichée (échangé contre un cookie protégé). Pour l'utiliser depuis un autre appareil, lancez `triade web --host 0.0.0.0`, ajoutez votre nom de domaine à `TRIADE_WEB_ALLOWED_HOSTS` et placez le serveur derrière HTTPS : toute personne qui a le lien peut agir sur la machine.
+
+## Démarrage rapide — terminal
 
 ```bash
 triade init                 # choisir les 3 modèles et saisir les clés API
@@ -169,12 +188,15 @@ Les cerveaux ne peuvent lire et écrire qu'à l'intérieur du dossier du projet.
 
 ```bash
 npm test     # tests avec des cerveaux factices (provider "mock"), sans réseau ni clé API
+npm run web  # lance le Studio
 ```
 
 Structure :
 
 ```
 bin/triade.js            CLI et session interactive
+src/web/server.js        serveur du Studio : API, flux en direct (SSE), sécurité
+src/web/public/          interface web (HTML, CSS, JavaScript natif, sans build)
 src/orchestrator.js      pipeline à trois cerveaux, consultations, revue croisée
 src/agent.js             boucle d'agent commune à tous les fournisseurs
 src/brains/prompts.js    rôle et consignes de chaque cerveau

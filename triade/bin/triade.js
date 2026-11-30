@@ -25,6 +25,8 @@ ${color.bold('Usage')}
   triade disconnect <outil>
   triade connectors                   état des connexions et serveurs MCP
   triade doctor                       diagnostic
+  triade web [--port 4317] [--host 127.0.0.1] [--open]
+                                      interface web (Triade Studio)
 
 ${color.bold('Options de run')}
   --mode <ask|auto-edit|auto>   permissions (défaut : config, puis « ask »)
@@ -51,6 +53,9 @@ const { values: opts, positionals } = parseArgs({
     cwd: { type: 'string' },
     verbose: { type: 'boolean', short: 'v' },
     help: { type: 'boolean', short: 'h' },
+    port: { type: 'string' },
+    host: { type: 'string' },
+    open: { type: 'boolean' },
   },
 });
 
@@ -255,6 +260,28 @@ async function main() {
     case 'doctor':
       await doctor();
       return rl.close();
+    case 'web':
+    case 'studio': {
+      const { createWebServer } = await import('../src/web/server.js');
+      const host = opts.host || process.env.TRIADE_WEB_HOST || '127.0.0.1';
+      const web = createWebServer({ root, host, port: Number(opts.port || process.env.PORT || 4317) });
+      const { url } = await web.listen();
+      process.stdout.write(`\n  ${color.bold('▲ Triade Studio')} est prêt\n\n  ${color.cyan(url)}\n\n`);
+      process.stdout.write(color.gray(`  Projet : ${root}\n  Ce lien contient un jeton secret : ne le partagez pas. Ctrl+C pour arrêter.\n`));
+      if (!['127.0.0.1', 'localhost', '::1'].includes(host)) {
+        process.stdout.write(color.yellow(`\n  ⚠ Le serveur écoute sur ${host} : toute personne ayant le lien peut agir sur cette machine.\n    Ajoutez votre nom de domaine à TRIADE_WEB_ALLOWED_HOSTS et placez-le derrière HTTPS.\n`));
+      }
+      if (opts.open) {
+        const { spawn } = await import('node:child_process');
+        const opener = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open';
+        spawn(opener, [url], { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
+      }
+      process.on('SIGINT', async () => {
+        await web.close();
+        process.exit(0);
+      });
+      return;
+    }
     default:
       process.stdout.write(color.red(`Commande inconnue : ${cmd}\n`) + HELP);
       rl.close();

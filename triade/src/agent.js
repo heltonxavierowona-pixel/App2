@@ -63,6 +63,7 @@ export async function runAgent({ brain, system, messages, tools, ctx, maxTurns =
     const text = res.content.filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim();
     if (text) finalText = text;
     onEvent({ role: brain.role, type: 'turn_end', text });
+    onEvent({ role: brain.role, type: 'usage', usage: { ...usage } });
 
     if (res.stop === 'refusal') {
       onEvent({ role: brain.role, type: 'warning', text: `Le modèle a refusé : ${res.refusal}` });

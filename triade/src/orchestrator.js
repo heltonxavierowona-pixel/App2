@@ -105,6 +105,7 @@ export class Triade {
     const r = await runAgent({ brain: this.brains[role], system, messages, tools, ctx: this.ctx, maxTurns, onEvent: this.onEvent });
     this.usage[role].input += r.usage.input;
     this.usage[role].output += r.usage.output;
+    this.emit(role, 'usage_total', '', { usage: { ...this.usage[role] } });
     return r;
   }
 
@@ -130,7 +131,7 @@ export class Triade {
   // ---------------------------------------------------------------- phases
 
   async planPhase() {
-    this.emit('architect', 'phase', 'Conception du plan technique');
+    this.emit('architect', 'phase', 'Conception du plan technique', { step: 'plan' });
     const r = await this.agent(
       'architect',
       P.ARCHITECT_PLAN,
@@ -139,11 +140,12 @@ export class Triade {
     );
     this.plan = r.text;
     this.save('plan.md', this.plan);
+    this.emit('architect', 'artifact', 'plan.md', { file: 'plan.md' });
     return this.plan;
   }
 
   async designPhase() {
-    this.emit('designer', 'phase', 'Spécification du design');
+    this.emit('designer', 'phase', 'Spécification du design', { step: 'design' });
     const r = await this.agent(
       'designer',
       P.DESIGNER_SPEC,
@@ -152,6 +154,7 @@ export class Triade {
     );
     this.design = r.text;
     this.save('design.md', this.design);
+    this.emit('designer', 'artifact', 'design.md', { file: 'design.md' });
     return this.design;
   }
 
@@ -160,7 +163,7 @@ export class Triade {
   }
 
   async codePhase() {
-    this.emit('coder', 'phase', 'Implémentation');
+    this.emit('coder', 'phase', 'Implémentation', { step: 'code' });
     this.coderMessages = [{ role: 'user', content: [{ type: 'text', text: this.briefing('Implémente le projet selon le plan et la spécification de design.') }] }];
     const r = await this.agent('coder', P.CODER_IMPLEMENT, this.coderMessages, {
       tools: this.coderTools(),
@@ -187,7 +190,7 @@ export class Triade {
       this.emit('system', 'info', 'Aucune commande de vérification détectée.');
       return { ran: false, failures: [] };
     }
-    this.emit('system', 'phase', 'Vérification automatique');
+    this.emit('system', 'phase', 'Vérification automatique', { step: 'verify' });
     const runTool = shellTools[0];
     const failures = [];
     for (const command of [install, ...checks].filter(Boolean)) {
@@ -208,7 +211,7 @@ export class Triade {
   }
 
   async reviewPhase(round) {
-    this.emit('system', 'phase', `Revue croisée (tour ${round})`);
+    this.emit('system', 'phase', `Revue croisée (tour ${round})`, { step: 'review' });
     const diff = (await gitDiff(this.root)) ?? `Fichiers modifiés : ${[...this.ctx.changedFiles].join(', ') || '(inconnus)'}`;
     const request = this.briefing(
       `Le Codeur annonce :\n${this.coderSummary || '(aucun résumé)'}\n\n## Modifications\n\`\`\`diff\n${diff}\n\`\`\`\n\nFais ta revue.`,
@@ -249,7 +252,7 @@ export class Triade {
       if (this.config.pipeline.verify) {
         lastVerify = await this.verifyPhase();
         for (let attempt = 0; lastVerify.failures.length && attempt < 2; attempt++) {
-          this.emit('coder', 'phase', 'Correction des vérifications en échec');
+          this.emit('coder', 'phase', 'Correction des vérifications en échec', { step: 'code' });
           await this.coderFix(
             `Les vérifications automatiques échouent. Corrige le code (pas les tests, sauf s'ils sont faux) :\n\n${lastVerify.failures
               .map((f) => `$ ${f.command}\n${f.output}`)
@@ -278,13 +281,13 @@ export class Triade {
             r.verdict.issues.map((i) => `- [${i.severity || '?'}] ${i.file ? `${i.file} : ` : ''}${i.problem || ''}${i.fix ? ` → ${i.fix}` : ''}`).join('\n'),
         )
         .join('\n\n');
-      this.emit('coder', 'phase', 'Corrections demandées par la revue');
+      this.emit('coder', 'phase', 'Corrections demandées par la revue', { step: 'code' });
       await this.coderFix(`La revue croisée demande ces corrections. Traite chaque point, puis relance les vérifications :\n\n${feedback}`);
     }
     report.verification = lastVerify;
 
     if (opts.commit || opts.push || opts.pr) {
-      this.emit('system', 'phase', 'Livraison Git');
+      this.emit('system', 'phase', 'Livraison Git', { step: 'deliver' });
       try {
         report.delivery = await deliver({ task, summary: this.coderSummary || '', push: opts.push, pr: opts.pr, branch: opts.branch }, this.ctx);
         for (const s of report.delivery) this.emit('system', 'info', s);
@@ -298,6 +301,7 @@ export class Triade {
     report.usage = this.usage;
     report.summary = this.coderSummary;
     this.save('report.md', renderReport(report, this));
+    this.emit('system', 'artifact', 'report.md', { file: 'report.md' });
     this.emit('system', 'done', 'Terminé. Rapport : .triade/report.md');
     return report;
   }

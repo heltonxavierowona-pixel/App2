@@ -64,6 +64,7 @@ export const fileTools = [
       },
       required: ['path'],
     },
+    summarize: (i) => `lire ${i.path}`,
     run({ path: p, offset = 1, limit = 2000 }, ctx) {
       const abs = resolveInRoot(ctx.root, p);
       const lines = fs.readFileSync(abs, 'utf8').split('\n');
@@ -86,6 +87,7 @@ export const fileTools = [
       },
       required: [],
     },
+    summarize: (i) => `lister ${i.pattern || i.path || 'les fichiers du projet'}`,
     run({ path: p = '.', pattern }, ctx) {
       const abs = resolveInRoot(ctx.root, p);
       const files = [];
@@ -109,6 +111,7 @@ export const fileTools = [
       },
       required: ['pattern'],
     },
+    summarize: (i) => `chercher « ${i.pattern} »${i.glob ? ` dans ${i.glob}` : ''}`,
     run({ pattern, path: p = '.', glob }, ctx) {
       const abs = resolveInRoot(ctx.root, p);
       const realRootDir = fs.realpathSync(ctx.root);
