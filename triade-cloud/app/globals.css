@@ -458,3 +458,9 @@ main { min-width: 0; outline: none; }
 .landing-steps { max-width: 900px; margin: 0 auto 72px; padding: 0 20px; }
 .landing-foot { border-top: 1px solid var(--border); padding: 20px 28px; color: var(--muted); font-size: 12.5px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 860px) { .landing-grid { grid-template-columns: 1fr; } .landing-nav { padding: 14px 16px; } }
+
+/* Liens présentés comme des boutons */
+a.btn { text-decoration: none; color: var(--text); }
+a.btn-primary { color: var(--bg); }
+a.btn-github { color: #fff; }
+.landing-nav a.btn-ghost { color: var(--text-2); }
